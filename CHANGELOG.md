@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+### Changed (host code must adapt)
+
+- `PrintWorker` (a native Sidekiq worker) is replaced by the ActiveJob job `PrintJob`, same
+  arguments `(ip, port, text)`, same `<COMPOSE_PROJECT_NAME>_default` queue, still never retried
+  (thecore ADR 0017, thecore_print_commons#2). Callers use `PrintJob.perform_later(ip, port, text)`
+  instead of `PrintWorker.perform_async(ip, port, text)`; `Endpoints::Printer#print_single_barcode`
+  already does. The socket is now closed even when sending fails.
+
+### Added
+
+- A PostgreSQL test suite with a dummy app (`bundle exec rake test`).
