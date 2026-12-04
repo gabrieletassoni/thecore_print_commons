@@ -19,6 +19,27 @@ class PrintJobTest < ActiveJob::TestCase
   end
 
   test "a print goes on the installation's default queue" do
-    assert_equal "#{ENV["COMPOSE_PROJECT_NAME"]}_default", PrintJob.new.queue_name
+    with_compose_project_name("imas") do
+      assert_equal "imas_default", PrintJob.new.queue_name
+    end
+  end
+
+  test "without an installation name a print goes on notset_default, like every other job" do
+    with_compose_project_name(nil) do
+      assert_equal "notset_default", PrintJob.new.queue_name
+    end
+    with_compose_project_name("") do
+      assert_equal "notset_default", PrintJob.new.queue_name
+    end
+  end
+
+  private
+
+  def with_compose_project_name(value)
+    previous = ENV["COMPOSE_PROJECT_NAME"]
+    ENV["COMPOSE_PROJECT_NAME"] = value
+    yield
+  ensure
+    ENV["COMPOSE_PROJECT_NAME"] = previous
   end
 end
