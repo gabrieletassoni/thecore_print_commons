@@ -1,0 +1,9 @@
+# PostgreSQL only, like every Thecore gem. Override the name per run with PRINT_COMMONS_TEST_DB.
+test:
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "db") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
+  database: <%= ENV.fetch("PRINT_COMMONS_TEST_DB", "thecore_print_commons_test") %>

@@ -6,5 +6,11 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 # development dependencies will be added by default to the :development group.
 gemspec
 
-gem 'sqlite3'
+# Test-only: the dummy app (test/dummy) boots a full Rails on PostgreSQL, never SQLite.
+gem 'rails', '~> 8.1'
+gem 'sprockets-rails'
+gem 'pg'
+# What every Thecore host provides and this gem's models use (Api::Printer, RailsAdmin::Printer, NonCrudEndpoints).
+gem 'rails_admin', '~> 3.3'
+gem 'model_driven_api', '~> 3.20'
 gem 'thecore_background_jobs', '~> 3.0'
