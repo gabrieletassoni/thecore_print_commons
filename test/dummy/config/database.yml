@@ -1,9 +1,15 @@
-# PostgreSQL only, like every Thecore gem. Override the name per run with PRINT_COMMONS_TEST_DB.
-test:
+# PostgreSQL only, never SQLite, like every Thecore gem. The test database name comes from
+# THECORE_PRINT_COMMONS_TEST_DB, so parallel runs use their own databases on the same server; the
+# test helper creates and migrates it. When DATABASE_URL is set, config/boot.rb points it at the
+# same name.
+default: &default
   adapter: postgresql
   encoding: unicode
-  host: <%= ENV.fetch("DB_HOST", "db") %>
-  port: <%= ENV.fetch("DB_PORT", 5432) %>
-  username: <%= ENV.fetch("DB_USER", "postgres") %>
-  password: <%= ENV.fetch("DB_PASSWORD", "postgres") %>
-  database: <%= ENV.fetch("PRINT_COMMONS_TEST_DB", "thecore_print_commons_test") %>
+  host: <%= ENV.fetch("PGHOST", "db") %>
+  port: <%= ENV.fetch("PGPORT", 5432) %>
+  username: <%= ENV.fetch("PGUSER", "postgres") %>
+  password: <%= ENV.fetch("PGPASSWORD", "postgres") %>
+
+test:
+  <<: *default
+  database: <%= ENV.fetch("THECORE_PRINT_COMMONS_TEST_DB", "thecore_print_commons_test") %>

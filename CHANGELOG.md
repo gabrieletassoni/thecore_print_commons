@@ -9,7 +9,11 @@
   (thecore ADR 0017, thecore_print_commons#2). Callers use `PrintJob.perform_later(ip, port, text)`
   instead of `PrintWorker.perform_async(ip, port, text)`; `Endpoints::Printer#print_single_barcode`
   already does. The socket is now closed even when sending fails.
+- Without `COMPOSE_PROJECT_NAME` (unset or blank) `PrintJob` goes on `notset_default`, like
+  `ThecoreBackgroundJobs.queue_name(:default)`, instead of `_default`.
 
 ### Added
 
-- A PostgreSQL test suite with a dummy app (`bundle exec rake test`).
+- A PostgreSQL test suite with a dummy app (`bundle exec rake test`): the database is named by
+  `THECORE_PRINT_COMMONS_TEST_DB`, the server by the `PG*` variables, and `DATABASE_URL` keeps only
+  its server and credentials (the host's dev database is never touched).
