@@ -19,7 +19,7 @@ require 'bundler/gem_tasks'
 
 require "rake/testtask"
 
-# PostgreSQL only: see test/dummy/config/database.yml (PRINT_COMMONS_TEST_DB names the database).
+# PostgreSQL only: see test/dummy/config/database.yml (THECORE_PRINT_COMMONS_TEST_DB names the database).
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.pattern = "test/**/*_test.rb"
