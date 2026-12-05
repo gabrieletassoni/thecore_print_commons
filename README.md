@@ -24,3 +24,7 @@ missing and runs this gem's migrations and thecore_settings':
 bundle install
 THECORE_PRINT_COMMONS_TEST_DB=thecore_print_commons_test bundle exec rake test
 ```
+
+Set `JUNIT_REPORT_DIR` to also write a JUnit XML report there. CI (`.github/workflows/gempush.yml`)
+runs the suite on PostgreSQL 15 on every push and pull request to `release/3`, and publishes a new
+version from `release/3` only when it passes.
