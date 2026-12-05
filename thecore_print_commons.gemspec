@@ -1,24 +1,29 @@
-$:.push File.expand_path("lib", __dir__)
+require_relative "lib/thecore_print_commons/version"
 
-# Maintain your gem's version:
-require "thecore_print_commons/version"
-
-# Describe your gem and declare its dependencies:
 Gem::Specification.new do |s|
   s.name        = "thecore_print_commons"
   s.version     = ThecorePrintCommons::VERSION
   s.authors     = ["Gabriele Tassoni"]
   s.email       = ["gabriele.tassoni@gmail.com"]
-  s.homepage = 'https://github.com/gabrieletassoni/thecore' #    = "TODO"
-  s.summary = 'Thecorized thecore_print_commons' #     = "TODO: Summary of ThecorePrintCommons."
-  s.description = 'Thecorized thecore_print_commons full description.' # = "TODO: Description of ThecorePrintCommons."
+  s.homepage    = "https://github.com/gabrieletassoni/thecore_print_commons"
+  s.summary     = "Network label printers for Thecore apps"
+  s.description = "Thecore ATOM: Printer and PrintTemplate models, their RailsAdmin and API configuration, " \
+                  "and PrintJob, which sends raw ZPL to a network printer over TCP in the background."
   s.license     = "MIT"
+  # Rails 8.1, which every release/3 host runs, needs Ruby 3.2.
+  s.required_ruby_version = ">= 3.2"
+
+  s.metadata["allowed_push_host"] = "https://rubygems.org"
+  s.metadata["homepage_uri"] = s.homepage
+  s.metadata["source_code_uri"] = "https://github.com/gabrieletassoni/thecore_print_commons"
+  s.metadata["changelog_uri"] = "https://github.com/gabrieletassoni/thecore_print_commons/blob/release/3/CHANGELOG.md"
 
   s.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
 
-  s.add_dependency 'thecore_backend_commons', '~> 3.2'
+  # 3.15 is the first thecore_backend_commons that leaves background jobs to thecore_background_jobs
+  # 3.1+ (Solid Queue): an older one still sets the :sidekiq adapter, which no longer exists.
+  s.add_dependency "thecore_backend_commons", "~> 3.15"
   # PrintJob's queue (ThecoreBackgroundJobs.queue_name). No cycle: thecore_background_jobs depends
   # only on solid_queue, mission_control-jobs, thecore_settings and redis-client.
-  s.add_dependency 'thecore_background_jobs', '~> 3.2'
-  # s.add_dependency 'cupsffi', '~> 0.1'
+  s.add_dependency "thecore_background_jobs", "~> 3.2"
 end
