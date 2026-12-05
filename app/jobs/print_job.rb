@@ -8,10 +8,9 @@ require "socket"
 #
 # Never retried (ActiveJob retries nothing unless asked), like PrintWorker's `retry: false`.
 class PrintJob < ActiveJob::Base
-  # The installation's default queue, "notset_default" without COMPOSE_PROJECT_NAME: the same
-  # formula as ThecoreBackgroundJobs.queue_name(:default) (thecore_background_jobs >= 3.1), which
-  # this gem cannot call yet while it still resolves thecore_background_jobs 3.0.
-  queue_as { "#{ENV["COMPOSE_PROJECT_NAME"].presence || "notset"}_default" }
+  # The installation's default queue, "notset_default" without COMPOSE_PROJECT_NAME: the only
+  # queue the Solid Queue worker polls (thecore ADR 0017), chosen at each enqueue.
+  queue_as { ThecoreBackgroundJobs.queue_name(:default) }
 
   # ip: the printer's host or address; port: its TCP port (9100 for raw ZPL); text: what to send.
   def perform(ip, port, text)

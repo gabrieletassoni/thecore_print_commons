@@ -13,4 +13,3 @@ gem 'pg'
 # What every Thecore host provides and this gem's models use (Api::Printer, RailsAdmin::Printer, NonCrudEndpoints).
 gem 'rails_admin', '~> 3.3'
 gem 'model_driven_api', '~> 3.20'
-gem 'thecore_background_jobs', '~> 3.0'

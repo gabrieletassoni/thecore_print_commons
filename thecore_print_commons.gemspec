@@ -17,5 +17,8 @@ Gem::Specification.new do |s|
   s.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
 
   s.add_dependency 'thecore_backend_commons', '~> 3.2'
+  # PrintJob's queue (ThecoreBackgroundJobs.queue_name). No cycle: thecore_background_jobs depends
+  # only on solid_queue, mission_control-jobs, thecore_settings and redis-client.
+  s.add_dependency 'thecore_background_jobs', '~> 3.2'
   # s.add_dependency 'cupsffi', '~> 0.1'
 end
