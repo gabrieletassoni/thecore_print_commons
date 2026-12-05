@@ -26,4 +26,9 @@ Gem::Specification.new do |s|
   # PrintJob's queue (ThecoreBackgroundJobs.queue_name). No cycle: thecore_background_jobs depends
   # only on solid_queue, mission_control-jobs, thecore_settings and redis-client.
   s.add_dependency "thecore_background_jobs", "~> 3.2"
+  # Api::Printer and Endpoints::Printer (NonCrudEndpoints, ModelDrivenApi), RailsAdmin::Printer and
+  # RailsAdmin::PrintTemplate (RailsAdmin DSL, Thecore's RailsAdmin UI): declared here, not assumed
+  # from the host. Floors are the versions every release/3 host runs.
+  s.add_dependency "model_driven_api", "~> 3.21"
+  s.add_dependency "thecore_ui_rails_admin", "~> 3.9"
 end
