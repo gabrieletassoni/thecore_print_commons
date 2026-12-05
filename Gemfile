@@ -13,6 +13,3 @@ gem "pg", "~> 1.1"
 gem "minitest", "~> 5.25"
 # JUnit XML report in CI (test/support/junit_report.rb, only when JUNIT_REPORT_DIR is set).
 gem "minitest-reporters", "~> 1.8"
-# What every Thecore host provides and this gem's models use (Api::Printer, RailsAdmin::Printer, NonCrudEndpoints).
-gem "rails_admin", "~> 3.3"
-gem "model_driven_api", "~> 3.20"
