@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.3.1 - 2026-12-05
+
+- `Endpoints::Printer#print_single_barcode` no longer answers 500 when the template's translation
+  matrix has a blank line, when a placeholder's parameter is missing (it prints empty, as a blank
+  one already did) or when a parameter is a number; backslashes in a value are printed as sent
+  (they were read as `gsub` back-references).
+- Gemspec: `thecore_backend_commons ~> 3.15` (was `~> 3.2`, which allowed a version still setting
+  the `:sidekiq` adapter that `thecore_background_jobs` 3.1+ no longer provides),
+  `required_ruby_version >= 3.2`, homepage, summary and RubyGems metadata. Hosts already on Solid
+  Queue (`thecore_backend_commons` 3.15+) change nothing.
+- CI: tests on PostgreSQL 15 (Ruby 3.3) on every push and pull request to `release/3`; the gem is
+  published only from `release/3` and only when they pass, with the JUnit report attached to its
+  GitHub release.
+
 ## 3.3.0 - 2026-12-05
 
 - `PrintJob` takes its queue from `ThecoreBackgroundJobs.queue_name(:default)` (still chosen at each
