@@ -52,10 +52,13 @@ class Endpoints::Printer < NonCrudEndpoints
         # ::PrintJob.perform_later('192.168.0.1', 9100, "We all love DJ")
 
         printer = Printer.find(params[:id])
-        result = base_template = printer.print_template.template.dup
-        result = printer.print_template.translation_matrix.lines.map(&:strip).inject(base_template) do |base_template, replacement|
-            base_template.gsub("$#{replacement}", params[replacement]) unless replacement.blank? && params[replacement].blank?
-        end if printer.print_template.translation_matrix.present?
+        # Each non-blank line of the translation matrix names a placeholder "$<name>" in the
+        # template, replaced by the request's parameter of the same name (empty when missing).
+        placeholders = printer.print_template.translation_matrix.to_s.lines.map(&:strip).reject(&:blank?)
+        result = placeholders.inject(printer.print_template.template.dup) do |text, placeholder|
+            value = params[placeholder].to_s
+            text.gsub("$#{placeholder}") { value } # block form: backslashes in the value stay literal
+        end
         ::PrintJob.perform_later(printer.ip, printer.port, result)
         return { info: "Print job sent in background to #{printer.ip} on port #{printer.port}" }, 200
     end
