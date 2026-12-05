@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.0 - 2026-12-05
+
+- `PrintJob` takes its queue from `ThecoreBackgroundJobs.queue_name(:default)` (still chosen at each
+  enqueue) instead of its own copy of the rule: same `<COMPOSE_PROJECT_NAME>_default` /
+  `notset_default`. `thecore_background_jobs ~> 3.2` is now a declared runtime dependency (hosts
+  already had it through `thecore_backend_commons`; no cycle). Hosts: nothing to change.
+- Test dummy app: `config/cable.yml` as `thecore_backend_commons:install` writes it (3.16 boots
+  Solid Cable, which needs it).
+
 ## 3.2.1 - 2026-12-05
 
 - Same code as 3.2.0, which was tagged but never reached RubyGems (its publish failed on an expired
