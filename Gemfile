@@ -1,15 +1,18 @@
 source 'https://rubygems.org'
-git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-# Declare your gem's dependencies in thecore_ui_rails_admin.gemspec.
-# Bundler will treat runtime dependencies like base dependencies, and
-# development dependencies will be added by default to the :development group.
+# Runtime dependencies are declared in thecore_print_commons.gemspec.
 gemspec
 
-# Test-only: the dummy app (test/dummy) boots a full Rails on PostgreSQL, never SQLite.
-gem 'rails', '~> 8.1'
-gem 'sprockets-rails'
-gem 'pg'
+# Test suite: a dummy app (test/dummy) on PostgreSQL only, never SQLite. The gemspec declares no
+# Rails dependency (host apps bring it), so the suite pins the Rails line it is tested against:
+# Rails 8.1, like every release/3 host (thecore#41).
+gem "rails", "~> 8.1", ">= 8.1.4.1"
+gem "sprockets-rails"
+gem "pg", "~> 1.1"
+# Rails' test runner breaks on minitest 6.
+gem "minitest", "~> 5.25"
+# JUnit XML report in CI (test/support/junit_report.rb, only when JUNIT_REPORT_DIR is set).
+gem "minitest-reporters", "~> 1.8"
 # What every Thecore host provides and this gem's models use (Api::Printer, RailsAdmin::Printer, NonCrudEndpoints).
-gem 'rails_admin', '~> 3.3'
-gem 'model_driven_api', '~> 3.20'
+gem "rails_admin", "~> 3.3"
+gem "model_driven_api", "~> 3.20"
