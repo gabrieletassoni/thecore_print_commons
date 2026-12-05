@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.2 - 2026-12-05
+
+- Gemspec declares the gems the code uses instead of assuming the host brings them:
+  `model_driven_api ~> 3.21` (`Api::Printer`, `Endpoints::Printer`) and `thecore_ui_rails_admin ~> 3.9`
+  (RailsAdmin configuration of `Printer` and `PrintTemplate`). Every release/3 host already runs
+  these versions, so nothing changes for them.
+
 ## 3.3.1 - 2026-12-05
 
 - `Endpoints::Printer#print_single_barcode` no longer answers 500 when the template's translation
