@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1 - 2026-12-05
+
+- Same code as 3.2.0, which was tagged but never reached RubyGems (its publish failed on an expired
+  token, and the publish workflow skips a version whose tag exists). Install 3.2.1.
+
 ## 3.2.0 - 2026-12-04
 
 ### Changed (host code must adapt)
