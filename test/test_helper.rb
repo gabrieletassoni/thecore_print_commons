@@ -19,3 +19,4 @@ ActiveRecord::Base.connection.schema_cache.clear!
 [Printer, PrintTemplate].each(&:reset_column_information)
 
 require "rails/test_help"
+require_relative "support/junit_report"

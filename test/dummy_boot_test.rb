@@ -4,7 +4,7 @@ require "open3"
 # test/dummy/config/boot.rb: the devcontainer's DATABASE_URL points at the host app's dev database,
 # which this gem's test migrations must never touch.
 class DummyBootTest < ActiveSupport::TestCase
-  BOOT = File.expand_path("../dummy/config/boot.rb", __dir__)
+  BOOT = File.expand_path("dummy/config/boot.rb", __dir__)
 
   test "keeps DATABASE_URL's server and credentials but swaps in the test database" do
     url = database_url_after_boot(
