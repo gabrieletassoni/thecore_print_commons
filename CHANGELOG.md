@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.4.0 - 2026-12-10
+
+On the Thecore ATOM CI line `atom-ci/v3` (ATOM test standard, #3).
+
+- Gemspec declares `rails >= 8.1, < 8.2` (every release/3 host already runs Rails 8.1). The Gemfile
+  holds only the gemspec and the dev/test gems; `Gemfile.lock` stays untracked.
+- `RailsAdmin::Printer`: the `default` field no longer switches to a `:toggle` field when
+  `RailsAdminToggleable` is loaded (no release/3 host loads it); it stays the plain boolean field
+  every host already showed.
+- CI: lint, Dummy app tests on PostgreSQL with a coverage floor, brakeman, bundler-audit, gem SBOM
+  (attached to the GitHub release) and a blocking licence gate, all from the ATOM CI line.
+- Only `MIT-LICENSE` is kept (the duplicate `LICENSE` is gone). `docs/BEHAVIOUR_INVENTORY.md` and
+  `CLAUDE.md` added.
+
 ## 3.3.2 - 2026-12-05
 
 - Gemspec declares the gems the code uses instead of assuming the host brings them:
