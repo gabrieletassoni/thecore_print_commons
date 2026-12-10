@@ -1,0 +1,6 @@
+# Coverage floor (percent) of the ATOM CI line's test job: CI fails below it. Set at the coverage
+# measured by CI when thecore_print_commons joined the line (#3, 2026-12-10: line 59.79, branch
+# 12.50; the RailsAdmin DSL blocks and Printer#is_online are not exercised yet); raise it by hand
+# after each Behaviour inventory seam lands, never lower it.
+line: 59.0
+branch: 12.0
