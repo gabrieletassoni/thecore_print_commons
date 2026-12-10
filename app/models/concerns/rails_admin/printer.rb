@@ -15,11 +15,7 @@ module RailsAdmin::Printer
                 end
             end
             
-            if Object.const_defined?('RailsAdminToggleable')
-                field :default, :toggle
-            else
-                field :default
-            end
+            field :default
             
             show do
                 field :temperature
