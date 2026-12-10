@@ -12,19 +12,27 @@ It replaces the native worker `PrintWorker` (removed). A pending `PrintWorker` j
 
 ## Running tests
 
-PostgreSQL only, never SQLite, with the same conventions as the other Thecore gems. The dummy app
-in `test/dummy` connects to `db:5432` as `postgres`/`postgres` (override with `PGHOST`, `PGPORT`,
-`PGUSER`, `PGPASSWORD`) and uses the database named by `THECORE_PRINT_COMMONS_TEST_DB` (default
+PostgreSQL only, never SQLite, in the Dummy app `test/dummy`, which declares only this gem. It
+connects to `db:5432` as `postgres`/`postgres` (override with `PGHOST`, `PGPORT`, `PGUSER`,
+`PGPASSWORD`) and uses the database named by `THECORE_PRINT_COMMONS_TEST_DB` (default
 `thecore_print_commons_test`; give each parallel run its own). When `DATABASE_URL` is set, as in the
 devcontainer where it points at the host app's dev database, `test/dummy/config/boot.rb` keeps only
-its server and credentials and swaps in that test database. The test helper creates the database if
-missing and runs this gem's migrations and thecore_settings':
+its server and credentials and swaps in that test database. The test helper runs this gem's
+migrations and thecore_settings':
 
 ```bash
 bundle install
-THECORE_PRINT_COMMONS_TEST_DB=thecore_print_commons_test bundle exec rake test
+(cd test/dummy && bin/rails db:create)
+bundle exec rake test
 ```
 
-Set `JUNIT_REPORT_DIR` to also write a JUnit XML report there. CI (`.github/workflows/gempush.yml`)
-runs the suite on PostgreSQL 15 on every push and pull request to `release/3`, and publishes a new
-version from `release/3` only when it passes.
+Set `JUNIT_REPORT_DIR` to also write a JUnit XML report there.
+
+## CI and release
+
+`.github/workflows/gempush.yml` is a thin caller of the Thecore ATOM CI line `atom-ci/v3`: lint
+(rubocop on the line's shared base, offences frozen on 2026-12-10 in `.rubocop_todo.yml`), the Dummy
+app tests with the coverage floor in `.coverage-floor.yml`, brakeman and bundler-audit, the gem SBOM
+and a blocking licence gate, at every push and pull request and nightly. A new version pushed to
+`release/3` is published to RubyGems only when every job is green, with its SBOM attached to the
+GitHub release.
