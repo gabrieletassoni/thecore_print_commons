@@ -55,11 +55,19 @@ section classifies every guard on a constant outside the gemspec's closure (ADR 
 
 ## Security scanning
 
-The ATOM CI line's brakeman and bundler-audit block (see CI and release). In the GitHub repository
-settings only **Dependabot alerts and security updates** are on, with no `dependabot.yml`: this gem
-commits no `Gemfile.lock`, so Dependabot only sees the gemspec and the workflow Actions. CodeQL
-default setup and secret scanning with push protection are not enabled yet on this repository
-(they are on its sibling ATOMs, e.g. thecore_download_documents).
+The ATOM CI line's brakeman and bundler-audit block (see CI and release). The rest is configured
+in the GitHub repository settings, not in files:
+
+- **CodeQL** default setup (Ruby, the Actions workflows, and JavaScript/TypeScript where the gem
+  ships any): on every push to `release/3`, on pull requests and weekly. Findings: Security → Code
+  scanning. They never block a release: GitHub notifies the owner. When one needs work, open a
+  GitHub issue (see Agent skills).
+- **Secret scanning with push protection**: a push containing a recognised secret is rejected. If
+  it fires on a real secret, remove it from the commit and rotate the secret; never bypass it.
+- **Dependabot alerts and security updates**, but no `dependabot.yml`, so no routine version-bump
+  pull requests. This gem commits no `Gemfile.lock`, so Dependabot only sees the gemspec and the
+  workflow Actions: CVEs in the resolved Ruby dependencies are caught by the ATOM CI line's
+  bundler-audit (blocking at release and nightly) and in the host apps' pipelines.
 
 ## Agent skills
 
