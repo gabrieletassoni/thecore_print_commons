@@ -10,6 +10,10 @@ default: &default
   username: <%= ENV.fetch("PGUSER", "postgres") %>
   password: <%= ENV.fetch("PGPASSWORD", "postgres") %>
 
+development:
+  <<: *default
+  database: thecore_print_commons_development
+
 test:
   <<: *default
   database: <%= ENV.fetch("THECORE_PRINT_COMMONS_TEST_DB", "thecore_print_commons_test") %>
