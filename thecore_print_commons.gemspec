@@ -22,6 +22,7 @@ Gem::Specification.new do |s|
 
   # 3.15 is the first thecore_backend_commons that leaves background jobs to thecore_background_jobs
   # 3.1+ (Solid Queue): an older one still sets the :sidekiq adapter, which no longer exists.
+  s.add_dependency "rails", ">= 8.1", "< 8.2"
   s.add_dependency "thecore_backend_commons", "~> 3.15"
   # PrintJob's queue (ThecoreBackgroundJobs.queue_name). No cycle: thecore_background_jobs depends
   # only on solid_queue, mission_control-jobs, thecore_settings and redis-client.
