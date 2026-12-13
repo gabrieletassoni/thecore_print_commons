@@ -13,9 +13,8 @@ Every shipped file belongs to one seam: `app/models/endpoints/printer.rb` (endpo
 `app/jobs/print_job.rb` (PrintJob); `app/models/printer.rb` and `app/models/print_template.rb` (the
 models); `app/models/concerns/api/*.rb` (API configuration); `app/models/concerns/rails_admin/*.rb`
 (RailsAdmin configuration); `lib/thecore_print_commons.rb`, `lib/thecore_print_commons/engine.rb`,
-`lib/thecore_print_commons/version.rb`, the commented rake file, `config/routes.rb` (empty),
-`config/initializers/*.rb`, `db/migrate/*`, `db/seeds.rb`, `config/locales/*.yml`,
-`app/assets/config/thecore_print_commons_manifest.js` and the `.keep` files (Engine wiring).
+`lib/thecore_print_commons/version.rb`, `config/initializers/*.rb`, `db/migrate/*` and
+`config/locales/*.yml` (Engine wiring).
 
 Values below come from probes in the Dummy app on PostgreSQL on 2026-12-13 (scratch database
 `probe_prn_s4`, a scratch test deleted afterwards, output kept outside the repo), with the bundle CI
@@ -265,23 +264,27 @@ through the 30 s cache (PRN-018).
 `lib/thecore_print_commons.rb` (requires thecore_backend_commons, thecore_background_jobs,
 model_driven_api, thecore_ui_rails_admin and the engine), `ThecorePrintCommons::Engine` (plain,
 non-isolated), `config/initializers/add_to_db_migrate.rb`, `abilities_thecore_print_commons_concern.rb`
-(`Abilities::ThecorePrintCommon`, empty), `after_initialize_for_thecore_print_commons.rb` (empty
-block), `thecore_print_commons_static_links.rb` (all commented), `config/routes.rb` (draws nothing),
-six migrations, `db/seeds.rb`, `config/locales/*.yml`.
+(`Abilities::ThecorePrintCommon`, PRN-026), six migrations, `config/locales/*.yml`. 3.5.0 deleted the
+empty `after_initialize` initializer, the commented static-links initializer, the empty routes file,
+the commented rake file, the seed that only printed, the empty asset manifest and the `.keep` files
+(PRN-027).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-025 | data integrity | disputed: [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11) | none |
+| PRN-025 | data integrity | confirmed | `test/engine_wiring_test.rb` |
 | PRN-026 | security | confirmed | `test/abilities/thecore_print_common_test.rb` |
-| PRN-027 | other | disputed: [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11) | none |
-| PRN-028 | other | disputed: [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11) | none |
+| PRN-027 | other | confirmed | `test/engine_wiring_test.rb` |
+| PRN-028 | other | confirmed | `test/engine_wiring_test.rb` |
 
-**PRN-025 The schema.** *Today*: Given the six migrations, then `printers` has `id, name, description, ip,
+**PRN-025 The schema.** Given the six migrations, then `printers` has `id, name, description, ip,
 template, qty, translation, created_at, updated_at, temperature, print_template_id, default, port`
 (`port` default 9100, `default` default false, indexes on `name`, `description`, `ip`,
 `print_template_id`, no foreign key) and `print_templates` has `id, name, description, template,
 translation_matrix, created_at, updated_at`; every step is `if_not_exists`, so it runs on a database
-that already has the tables. The gem's `db/migrate` is appended to the host's migration paths. *Intended* (maintainer, 2026-12-13, [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11)): keep the columns, drop the `template`, `qty` and `translation` translations.
+that already has the tables. The gem's `db/migrate` is appended to the host's migration paths. The
+2016 columns `template`, `qty` and `translation` stay (a host may hold data in them) but nothing reads
+them and they have no translation. Fixed in 3.5.0 (#11): before it, the translations still labelled
+them.
 
 **PRN-026 Every signed-in user may print.** Given a user, then `Abilities::ThecorePrintCommon.new(user)`
 has one rule, `can :print_single_barcode, Printer` (on the class and on every printer); given `nil`, no
@@ -290,14 +293,21 @@ restricts it with `cannot :print_single_barcode, Printer` (a role permission or 
 to the `Printer` and `PrintTemplate` CRUD still comes only from the host's abilities and role
 permissions. Fixed in 3.5.0 (#4): before it, the class added no rule.
 
-**PRN-027 Nothing at boot, no routes, a seed that prints.** *Today*: Given the app booted, then the gem draws
-no route (no path containing `print` in the Dummy app), its `after_initialize` block does nothing, and
-`thecore:db:seed` prints `Loading ThecorePrintCommons seeds` and writes nothing (read only). *Intended* (maintainer, 2026-12-13, [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11)): the empty and commented files are deleted, the seed too (`Rails::Engine#load_seed` skips an engine without one).
+**PRN-027 No routes, no boot hook, no seed.** Given the app booted, then the gem ships no
+`config/routes.rb`, no `db/seeds.rb`, no rake file, no `after_initialize` or static-links initializer
+and no assets (no path containing `print` in the Dummy app's routes), and
+`ThecorePrintCommons::Engine.load_seed` prints and writes nothing (`Rails::Engine#load_seed` skips an
+engine without a seed; `thecore:db:seed` calls it for every engine). Fixed in 3.5.0 (#11): before it,
+those files were empty or commented and the seed printed `Loading ThecorePrintCommons seeds`.
 
-**PRN-028 Translations.** *Today*: Given locale `en`, then `Printer.human_attribute_name(:default)` is
+**PRN-028 Translations.** Given locale `en`, then `Printer.human_attribute_name(:default)` is
 `"Active"` (`"Attiva"` in `it`), models are `Printer`/`Printers`, `Print Template`/`Print Templates`
-(`Stampante`/`Stampanti`, `Modello di Stampa`/`Modelli di Stampa`); in `it`,
-`admin.help.print_template.translation_matrix` is missing (an empty YAML value). *Intended* (maintainer, 2026-12-13, [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11)): a real help text for `translation_matrix` in `it` and `en`; the `print_job` keys are dropped.
+(`Stampante`/`Stampanti`, `Modello di Stampa`/`Modelli di Stampa`);
+`admin.help.print_template.translation_matrix` explains the matrix in both languages ("One placeholder
+name per line…", "Un nome di segnaposto per riga…"); the address error (PRN-015) is "is not an IP
+address or a host name" / "non è un indirizzo IP né un nome host"; there are no `print_job` keys.
+Fixed in 3.5.0 (#11): before it, the Italian help was empty, the English one was the field name, and a
+non-existent `print_job` model was translated.
 
 ## Optional integrations
 
@@ -307,8 +317,9 @@ standard adoption (#3, 2026-12-10) per thecore ADR 0014, checked again by the fu
 `rescue NameError` or `respond_to?`). Not integrations: `NonCrudEndpoints` and `ModelDrivenApi`
 (model_driven_api), `ThecoreBackgroundJobs` (thecore_background_jobs), the RailsAdmin DSL
 (thecore_ui_rails_admin) and `ApplicationRecord` are all in the gemspec's closure; `Socket` is Ruby's.
-The host's `Ability` (into which the empty `Abilities::ThecorePrintCommon` is merged by
-thecore_auth_commons) is the usual host contract.
+The host's `Ability` (into which `Abilities::ThecorePrintCommon` is merged by thecore_auth_commons,
+and which `print_single_barcode` instantiates for its caller, PRN-001) and `User` (thecore_auth_commons,
+in the closure through thecore_ui_rails_admin) are the usual host contract.
 
 | guard | seam | kind | action |
 | --- | --- | --- | --- |

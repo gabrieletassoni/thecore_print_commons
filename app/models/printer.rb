@@ -56,7 +56,7 @@ class Printer < ApplicationRecord
   def ip_is_an_address_or_a_host_name
     return if ip.blank? || HOST_NAME.match?(ip) || ip_address?(ip)
 
-    errors.add(:ip, :not_an_address, message: "is not an IP address or a host name")
+    errors.add(:ip, :not_an_address)
   end
 
   def ip_address?(value)

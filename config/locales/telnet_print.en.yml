@@ -2,15 +2,15 @@ en:
   admin:
     help:
       print_template:
-        translation_matrix: "Translation Matrix"
+        translation_matrix: >-
+          One placeholder name per line. Each name fills $name in the template with the print
+          request's parameter of that name (empty when the request does not send it; ^ and ~ are
+          removed from the value). Example: a line "description" fills $description.
   activerecord:
     models:
       printer:
         one: Printer
         other: Printers
-      print_job:
-        one: Print Job
-        other: Print Jobs
       print_template:
         one: Print Template
         other: Print Templates
@@ -19,25 +19,20 @@ en:
         name: Name
         description: Description
         ip: Address
-        template: Print Template
-        qty: Number of Barcodes in Template
-        translation: Transformation Matrix
         default: Active
         temperature: Temperature
         print_template: Print Template
         port: Port
         plant: Plant
-      print_job:
-        finished: Finished?
-        printer: Printer
-        iserror: Error?
-        description: Description
-        printed: Printed
-        total: Total
-        created_at: Time
       print_template:
         name: Name
         description: Description
         template: Print Template
         number_of_barcodes: Number of Barcodes
         translation_matrix: Translation Matrix
+    errors:
+      models:
+        printer:
+          attributes:
+            ip:
+              not_an_address: is not an IP address or a host name

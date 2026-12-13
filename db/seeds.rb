@@ -1,1 +1,0 @@
-puts "Loading ThecorePrintCommons seeds"
