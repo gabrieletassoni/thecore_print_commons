@@ -1,6 +1,6 @@
 # Behaviour inventory: thecore_print_commons
 
-- **ATOM**: thecore_print_commons, release line 3 (3.4.0)
+- **ATOM**: thecore_print_commons, release line 3 (3.5.0)
 - **Last full audit**: 2026-12-13 (every seam confirmed by the maintainer)
 - **Seams**: [`Endpoints::Printer#print_single_barcode`](#endpointsprinterprint_single_barcode) · [`PrintJob`](#printjob) · [`Printer` model](#printer-model) · [`PrintTemplate` model](#printtemplate-model) · [API configuration](#api-configuration) · [RailsAdmin configuration](#railsadmin-configuration) · [Engine wiring, schema, seeds and translations](#engine-wiring-schema-seeds-and-translations)
 
