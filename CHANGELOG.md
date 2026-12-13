@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.5.0 - 2026-12-13
+
+Phase B of the ATOM test standard (thecore#43): the behaviour inventory is confirmed (28 entries,
+PRN-001..028) and every entry is covered by a test named after it.
+
+- `print_single_barcode` authorizes its caller: `authorize! :print_single_barcode, printer` on the
+  host's `Ability`; `Abilities::ThecorePrintCommon` grants it to every signed-in user, so the
+  frontends and zpl_management keep working; a host restricts it with a `cannot` (#4).
+- `print_single_barcode` fills placeholders in one pass, longest names first (a value is never read
+  again, a prefix never eats a longer name); the request metadata (`token`, `request_url`,
+  `remote_ip`, `request_verb`, `request_id`) never fills a placeholder; `^` and `~` are removed from
+  values (#5).
+- `print_single_barcode` answers `404 {error}` for a missing printer and `422 {error}` for a printer
+  without template (was a 500); the OpenAPI description lists 200, 403, 404, 422 (#6).
+- `PrintJob` writes the whole text (a large label was cut short), waits up to 5 s to connect (was
+  0.5 s) and refuses a blank ip or port with `ArgumentError` (it printed to localhost) (#7).
+- `Printer` validates `ip` (IP address or host name) and `port` (1..65535); existing rows are
+  untouched until edited (#8).
+- A print template used by a printer cannot be deleted (`restrict_with_error`) (#9).
+- `Printer#is_online` reuses its answer for 30 s per printer and address (#10).
+- The legacy printer columns `template`, `qty`, `translation` lose their translations (the columns
+  stay); the `print_job` keys go; the translation matrix has a real help text in `en` and `it`.
+  Deleted: the empty `after_initialize` and commented static-links initializers, the empty routes
+  file, the commented rake file, the seed that only printed, the empty asset manifest (#11).
+
 ## 3.4.0 - 2026-12-10
 
 On the Thecore ATOM CI line `atom-ci/v3` (ATOM test standard, #3).
