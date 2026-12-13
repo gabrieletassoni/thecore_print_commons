@@ -13,10 +13,12 @@ rescue ActiveRecord::NoDatabaseError
 end
 ActiveRecord::MigrationContext.new([
   File.expand_path("../db/migrate", __dir__),
-  File.join(Gem.loaded_specs.fetch("thecore_settings").full_gem_path, "db/migrate")
+  File.join(Gem.loaded_specs.fetch("thecore_settings").full_gem_path, "db/migrate"),
+  File.join(Gem.loaded_specs.fetch("thecore_auth_commons").full_gem_path, "db/migrate")
 ]).migrate
 ActiveRecord::Base.connection.schema_cache.clear!
 [Printer, PrintTemplate].each(&:reset_column_information)
 
 require "rails/test_help"
 require_relative "support/junit_report"
+require_relative "support/print_fixtures"

@@ -52,22 +52,25 @@ description: `POST`, body `{id, quantity, description, location, serial}`, answe
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-001 | security | disputed: [#4](https://github.com/gabrieletassoni/thecore_print_commons/issues/4) | none (read only: model_driven_api MDA-059) |
-| PRN-002 | host contract | confirmed | existing, not id-named: `test/models/endpoints/printer_test.rb` |
-| PRN-003 | host contract | confirmed | existing, not id-named: `test/models/endpoints/printer_test.rb` |
+| PRN-001 | security | confirmed | `test/models/endpoints/printer_test.rb` |
+| PRN-002 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
+| PRN-003 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-004 | data integrity | disputed: [#5](https://github.com/gabrieletassoni/thecore_print_commons/issues/5) | none |
 | PRN-005 | security | disputed: [#5](https://github.com/gabrieletassoni/thecore_print_commons/issues/5) | none |
 | PRN-006 | host contract | disputed: [#6](https://github.com/gabrieletassoni/thecore_print_commons/issues/6) | none |
-| PRN-007 | data integrity | confirmed | none |
-| PRN-008 | security | confirmed | none |
+| PRN-007 | data integrity | confirmed | `test/models/endpoints/printer_test.rb` |
+| PRN-008 | security | confirmed | `test/models/endpoints/printer_test.rb` |
 
-**PRN-001 Who can print.** *Today*: Given a host with model_driven_api's `security.authorize_custom_actions`
-unset (the default), when any authenticated user calls
-`POST /api/v2/printers/custom_action/print_single_barcode` with `{"id": 3}`, then the action runs with
-no CanCan check (read only, MDA-059); with the switch on, the user needs
-`can :print_single_barcode, Printer` (403 otherwise); with `?do=print_single_barcode` on
-`GET /api/v2/printers`, `can :index, Printer` is checked first. An unauthenticated call is refused by
-model_driven_api (401, read only). The action itself checks nothing. *Intended* (maintainer, 2026-12-13, [#4](https://github.com/gabrieletassoni/thecore_print_commons/issues/4)): the action authorizes itself: `authorize! :print_single_barcode, printer` on the host's `Ability` for the user `params[:current_user_id]` (403 when there is none or the ability refuses), whatever the switch; `Abilities::ThecorePrintCommon` grants `can :print_single_barcode, Printer` to every signed-in user, and a host restricts it with a `cannot`.
+**PRN-001 Who can print.** Given any authenticated user (model_driven_api puts its id in
+`params[:current_user_id]`; an unauthenticated call is refused by model_driven_api with 401, read
+only), when the action runs, then it finds the printer and checks
+`::Ability.new(user).authorize!(:print_single_barcode, printer)`: every signed-in user passes
+(PRN-026), and a user the host's Ability refuses (`cannot :print_single_barcode, Printer`) gets
+`CanCan::AccessDenied` (model_driven_api's 403) with action `:print_single_barcode` and the printer as
+subject; no user, or `current_user_id` `nil` or `0`, gets `CanCan::AccessDenied` as well. Nothing is
+enqueued when refused. This holds whatever model_driven_api's `security.authorize_custom_actions`
+switch says (with it on, model_driven_api checks the same right first, MDA-059). Fixed in 3.5.0 (#4):
+before it, the action checked nothing and any authenticated user could print on any printer.
 
 **PRN-002 It fills the template and enqueues the print.** Given a template
 `"^XA^FD$description^FS^FD$location^FS^XZ"` with translation matrix `"description\nlocation"` and a
@@ -247,7 +250,7 @@ six migrations, `db/seeds.rb`, `config/locales/*.yml`.
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | PRN-025 | data integrity | disputed: [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11) | none |
-| PRN-026 | security | disputed: [#4](https://github.com/gabrieletassoni/thecore_print_commons/issues/4) | none |
+| PRN-026 | security | confirmed | `test/abilities/thecore_print_common_test.rb` |
 | PRN-027 | other | disputed: [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11) | none |
 | PRN-028 | other | disputed: [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11) | none |
 
@@ -258,9 +261,12 @@ template, qty, translation, created_at, updated_at, temperature, print_template_
 translation_matrix, created_at, updated_at`; every step is `if_not_exists`, so it runs on a database
 that already has the tables. The gem's `db/migrate` is appended to the host's migration paths. *Intended* (maintainer, 2026-12-13, [#11](https://github.com/gabrieletassoni/thecore_print_commons/issues/11)): keep the columns, drop the `template`, `qty` and `translation` translations.
 
-**PRN-026 No ability of its own.** *Today*: Given any user, then `Abilities::ThecorePrintCommon.new(user)` adds
-no rule (0 rules): access to `Printer`, `PrintTemplate` and the endpoint comes from the host's other
-abilities and role permissions (PRN-001). *Intended* (maintainer, 2026-12-13, [#4](https://github.com/gabrieletassoni/thecore_print_commons/issues/4)): `Abilities::ThecorePrintCommon` grants `can :print_single_barcode, Printer` to a signed-in user (1 rule), none to `nil`.
+**PRN-026 Every signed-in user may print.** Given a user, then `Abilities::ThecorePrintCommon.new(user)`
+has one rule, `can :print_single_barcode, Printer` (on the class and on every printer); given `nil`, no
+rule. thecore_auth_commons merges it into the host's `Ability` before the role permissions, so a host
+restricts it with `cannot :print_single_barcode, Printer` (a role permission or its own ability). Access
+to the `Printer` and `PrintTemplate` CRUD still comes only from the host's abilities and role
+permissions. Fixed in 3.5.0 (#4): before it, the class added no rule.
 
 **PRN-027 Nothing at boot, no routes, a seed that prints.** *Today*: Given the app booted, then the gem draws
 no route (no path containing `print` in the Dummy app), its `after_initialize` block does nothing, and
