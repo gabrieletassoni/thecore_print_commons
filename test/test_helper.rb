@@ -4,8 +4,10 @@ ENV["RAILS_ENV"] = "test"
 require_relative "dummy/config/environment"
 
 # PostgreSQL only (test/dummy/config/database.yml). Create the database if missing and run this
-# gem's migrations plus thecore_settings' (thecore_backend_commons reads a Setting on every record
-# save, to decide whether to broadcast it); the other engines' tables are not needed by these tests.
+# gem's migrations, the Dummy app's Active Storage / Action Text tables (thecore_backend_commons gives
+# every record attachments, which destroy reads), thecore_settings' (thecore_backend_commons reads a
+# Setting on every record save) and thecore_auth_commons' (the users whose Ability
+# print_single_barcode checks, PRN-001); the other engines' tables are not needed by these tests.
 begin
   ActiveRecord::Base.connection.verify!
 rescue ActiveRecord::NoDatabaseError
@@ -13,6 +15,7 @@ rescue ActiveRecord::NoDatabaseError
 end
 ActiveRecord::MigrationContext.new([
   File.expand_path("../db/migrate", __dir__),
+  File.expand_path("dummy/db/migrate", __dir__),
   File.join(Gem.loaded_specs.fetch("thecore_settings").full_gem_path, "db/migrate"),
   File.join(Gem.loaded_specs.fetch("thecore_auth_commons").full_gem_path, "db/migrate")
 ]).migrate
