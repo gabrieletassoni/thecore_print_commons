@@ -119,40 +119,42 @@ answer's `info` contains `192.0.2.10` and `9100`.
 
 ## `PrintJob`
 
-`PrintJob < ActiveJob::Base` (`app/jobs/print_job.rb`): `perform(ip, port, text)` opens
-`Socket.tcp(ip, port, connect_timeout: 0.5)`, sends `text` with one `socket.send(text, 0)` and closes
+`PrintJob < ActiveJob::Base` (`app/jobs/print_job.rb`): `perform(ip, port, text)` refuses a blank
+`ip` or `port`, opens `Socket.tcp(ip, port, connect_timeout: 5)`, writes the whole `text` and closes
 the socket. Queue `ThecoreBackgroundJobs.queue_name(:default)`, chosen at each enqueue; never retried
 (thecore ADR 0017). Callers: PRN-002, and thecore_background_jobs' Redis import (`PrintWorker`).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-009 | external integrations | confirmed | existing, not id-named: `test/jobs/print_job_test.rb` |
-| PRN-010 | external integrations | disputed: [#7](https://github.com/gabrieletassoni/thecore_print_commons/issues/7) | none |
-| PRN-011 | host contract | confirmed | existing, not id-named: `test/jobs/print_job_test.rb` |
-| PRN-012 | data integrity | disputed: [#7](https://github.com/gabrieletassoni/thecore_print_commons/issues/7) | none |
-| PRN-013 | security | disputed: [#7](https://github.com/gabrieletassoni/thecore_print_commons/issues/7) | none |
+| PRN-009 | external integrations | confirmed | `test/jobs/print_job_test.rb` |
+| PRN-010 | external integrations | confirmed | `test/jobs/print_job_test.rb` |
+| PRN-011 | host contract | confirmed | `test/jobs/print_job_test.rb` |
+| PRN-012 | data integrity | confirmed | `test/jobs/print_job_test.rb` |
+| PRN-013 | security | confirmed | `test/jobs/print_job_test.rb` |
 
 **PRN-009 The text goes to ip:port over TCP.** Given a listener at `127.0.0.1:<port>`, when
 `PrintJob.perform_now("127.0.0.1", port, "^XA^FDWe all love DJ^FS^XZ")`, then the listener receives
 exactly `"^XA^FDWe all love DJ^FS^XZ"` and the connection is closed; arguments serialize as plain JSON
 (`["1.2.3.4", 9100, "^XAè^XZ"]`).
 
-**PRN-010 Failures raise and are not retried.** *Today*: Given nothing listens on `127.0.0.1:1`, then
-`Errno::ECONNREFUSED` at once; `10.255.255.1:9100` raises `Errno::ETIMEDOUT` ("user specified timeout")
-after 0.5 s; `no-such-host.invalid.` raises `Socket::ResolutionError`; `PrintJob` has no `retry_on`
-and no `rescue_from`, so a failure is a failed execution once (thecore_background_jobs'
-`THECORE_JOB_RETRIES` aside, read only). *Intended* (maintainer, 2026-12-13, [#7](https://github.com/gabrieletassoni/thecore_print_commons/issues/7)): the connect timeout is 5 s (a sleeping printer wakes up in time); still never retried.
+**PRN-010 Failures raise and are not retried.** Given nothing listens on the port, then
+`Errno::ECONNREFUSED` at once; a host that does not answer raises `Errno::ETIMEDOUT` after the 5 s
+connect timeout (`PrintJob::CONNECT_TIMEOUT`); `no-such-host.invalid.` raises `Socket::ResolutionError`
+(read only); `PrintJob` has no `retry_on` and no `rescue_from`, so a failure is a failed execution once
+(thecore_background_jobs' `THECORE_JOB_RETRIES` aside, read only). Fixed in 3.5.0 (#7): before it, the
+connect timeout was 0.5 s.
 
 **PRN-011 The installation's default queue.** Given `COMPOSE_PROJECT_NAME=imas`, then
 `PrintJob.new.queue_name` is `"imas_default"`; unset or `""`, `"notset_default"`.
 
-**PRN-012 A large text can be cut short.** *Today*: Given a 5,000,000-byte text and a listener on localhost,
-when performed, then the listener receives 2,633,835 bytes (three runs alike) and the job ends without
-error. *Intended* (maintainer, 2026-12-13, [#7](https://github.com/gabrieletassoni/thecore_print_commons/issues/7)): `socket.write(text)`: the listener receives all 5,000,000 bytes, or the job raises.
+**PRN-012 A large text arrives whole.** Given a 5,000,000-byte text and a slow listener on localhost,
+when performed, then the listener receives all 5,000,000 bytes (`socket.write`), or the job raises.
+Fixed in 3.5.0 (#7): before it, one `socket.send` delivered 2,633,835 bytes and the job ended without
+error.
 
-**PRN-013 A blank address means localhost.** *Today*: Given `ip` `nil` and port `9100`, then the job connects
-to `127.0.0.1:9100` (`Errno::ECONNREFUSED … for 127.0.0.1:9100` in the probe); `port` `nil` connects to
-`127.0.0.1` with no port and is refused. *Intended* (maintainer, 2026-12-13, [#7](https://github.com/gabrieletassoni/thecore_print_commons/issues/7)): a blank `ip` or `port` raises `ArgumentError` before any connection.
+**PRN-013 A blank address or port is refused.** Given `ip` `nil`, `""` or `"  "`, or `port` `nil` or
+`""`, then the job raises `ArgumentError` before opening any connection. Fixed in 3.5.0 (#7): before
+it, a `nil` ip connected to `127.0.0.1` (Ruby's `Socket.tcp(nil, …)`).
 
 ## `Printer` model
 

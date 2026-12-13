@@ -8,14 +8,21 @@ require "socket"
 #
 # Never retried (ActiveJob retries nothing unless asked), like PrintWorker's `retry: false`.
 class PrintJob < ActiveJob::Base
+  # Seconds to wait for the printer to accept the connection: enough for one waking from sleep
+  # (PRN-010).
+  CONNECT_TIMEOUT = 5
+
   # The installation's default queue, "notset_default" without COMPOSE_PROJECT_NAME: the only
   # queue the Solid Queue worker polls (thecore ADR 0017), chosen at each enqueue.
   queue_as { ThecoreBackgroundJobs.queue_name(:default) }
 
   # ip: the printer's host or address; port: its TCP port (9100 for raw ZPL); text: what to send.
+  # A blank ip or port raises ArgumentError: Socket.tcp would connect to localhost (PRN-013).
   def perform(ip, port, text)
-    socket = Socket.tcp(ip, port, connect_timeout: 0.5)
-    socket.send(text, 0)
+    raise ArgumentError, "PrintJob needs the printer's ip and port (got #{ip.inspect}, #{port.inspect})" if ip.blank? || port.blank?
+
+    socket = Socket.tcp(ip, port, connect_timeout: CONNECT_TIMEOUT)
+    socket.write(text) # the whole text, or it raises (PRN-012)
   ensure
     socket&.close
   end
