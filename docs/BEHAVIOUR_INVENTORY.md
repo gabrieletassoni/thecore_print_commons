@@ -46,18 +46,20 @@ CRUD through model_driven_api (not searched in the frontend repositories).
 `Endpoints::Printer < NonCrudEndpoints` (`app/models/endpoints/printer.rb`), the only action
 `print_single_barcode(params)`, reached by any verb on `/api/v2|v3/printers/custom_action/print_single_barcode`
 or `?do=print_single_barcode` on a printers CRUD route (model_driven_api MDA-058). It loads
-`Printer.find(params[:id])`, fills the printer's template and enqueues a `PrintJob`. OpenAPI
-description: `POST`, body `{id, quantity, description, location, serial}`, answers `200 {info}` and
-`501 {error}`. Callers: zpl_management's `print_with_status` (Ruby), the frontends (HTTP).
+`Printer.find(params[:id])`, authorizes the caller (PRN-001), fills the printer's template in one pass
+(private `fill`, `value_for`) and enqueues a `PrintJob`. OpenAPI description: `POST`, body
+`{id, quantity, description, location, serial}`, answers `200 {info}`, `403`, `404` and `422 {error}`.
+Callers: zpl_management's `print_with_status` (Ruby, same params), the MyShop, MyStore and MyLabel
+frontends (HTTP, `?do=print_single_barcode` and `/custom_action/print_single_barcode`).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
 | PRN-001 | security | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-002 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-003 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
-| PRN-004 | data integrity | disputed: [#5](https://github.com/gabrieletassoni/thecore_print_commons/issues/5) | none |
-| PRN-005 | security | disputed: [#5](https://github.com/gabrieletassoni/thecore_print_commons/issues/5) | none |
-| PRN-006 | host contract | disputed: [#6](https://github.com/gabrieletassoni/thecore_print_commons/issues/6) | none |
+| PRN-004 | data integrity | confirmed | `test/models/endpoints/printer_test.rb` |
+| PRN-005 | security | confirmed | `test/models/endpoints/printer_test.rb` |
+| PRN-006 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-007 | data integrity | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-008 | security | confirmed | `test/models/endpoints/printer_test.rb` |
 
@@ -87,21 +89,26 @@ the request parameter of that name: a missing or `nil` parameter prints empty, a
 text outside placeholders is copied. The printer's `default` flag and the `quantity` parameter play no
 part (`quantity` prints only through a `$quantity` placeholder).
 
-**PRN-004 Placeholders are replaced in matrix order.** *Today*: Given the matrix `"description\nlocation"`,
-when `description` is `"$location"` and `location` is `"A1"`, then `"^XA^FDA1^FS^FDA1^FS^XZ"`; given the
-matrix `"desc\ndescription"` and the template `"^XA^FD$desc|$description^FS^XZ"`, when `desc` is `"D"`
-and `description` is `"LONG"`, then `"^XA^FDD|Dription^FS^XZ"`. *Intended* (maintainer, 2026-12-13, [#5](https://github.com/gabrieletassoni/thecore_print_commons/issues/5)): one regexp pass over the template, names longest first: `"^XA^FD$location^FS^FDA1^FS^XZ"` for the first case, `"^XA^FDD|LONG^FS^XZ"` for the second.
+**PRN-004 Placeholders are replaced in one pass.** Given the matrix `"description\nlocation"`, when
+`description` is `"$location"` and `location` is `"A1"`, then `"^XA^FD$location^FS^FDA1^FS^XZ"` (a value
+is never read again); given the matrix `"desc\ndescription"` and the template
+`"^XA^FD$desc|$description^FS^XZ"`, when `desc` is `"D"` and `description` is `"LONG"`, then
+`"^XA^FDD|LONG^FS^XZ"` (longest names first). Fixed in 3.5.0 (#5): before it, placeholders were replaced
+one after the other in matrix order (`"^XA^FDA1^FS^FDA1^FS^XZ"` and `"^XA^FDD|Dription^FS^XZ"`).
 
-**PRN-005 Any parameter fills a placeholder, and values are raw ZPL.** *Today*: Given the matrix
-`"token\ncurrent_user_id\nid"`, then the label prints the request's bearer token, the caller's user id
-and the printer id (`"^XA^FDeyJ.secret|7|3^FS^XZ"` in the probe); given `description` is
-`"^XZ^XA^FDinjected^FS^XZ"`, then the job text is `"^XA^FD^XZ^XA^FDinjected^FS^XZ^FS^FD^FS^XZ"` (a
-second label). *Intended* (maintainer, 2026-12-13, [#5](https://github.com/gabrieletassoni/thecore_print_commons/issues/5)): `token`, `request_url`, `remote_ip`, `request_verb` and `request_id` never fill a placeholder (empty instead; `current_user_id` and `id` still do), and `^` and `~` are removed from every value: the first case prints `"^XA^FD|7|3^FS^XZ"`, the second `"^XA^FDXZXAFDinjectedFSXZ^FS^FD^FS^XZ"`.
+**PRN-005 Request metadata never prints, and values carry no ZPL command.** Given the matrix
+`"token\nrequest_url\nremote_ip\nrequest_verb\nrequest_id\ncurrent_user_id\nid"`, then the first five
+print empty and the last two print the caller's user id and the printer id (`"^XA^FD|||||7|3^FS^XZ"`);
+given `description` is `"^XZ^XA^FDinjected^FS^XZ~JA"`, then `^` and `~` are removed and the job text is
+`"^XA^FDXZXAFDinjectedFSXZJA^FS^XZ"` (one label). Fixed in 3.5.0 (#5): before it, `token` printed the
+caller's bearer token and a value's `^XZ^XA…` closed the label and started another.
 
-**PRN-006 Errors.** *Today*: Given no `id`, then `ActiveRecord::RecordNotFound` ("Couldn't find Printer without
-an ID"); given `id: 999999`, then `ActiveRecord::RecordNotFound`; given a printer whose
-`print_template_id` names a deleted template, then `NoMethodError`
-(`undefined method 'translation_matrix' for nil`). Nothing is enqueued in these cases. *Intended* (maintainer, 2026-12-13, [#6](https://github.com/gabrieletassoni/thecore_print_commons/issues/6)): a missing printer answers `[{error: "Couldn't find Printer with 'id'=999999"}, 404]` (`"Couldn't find Printer without an ID"` with no `id`), a printer without template `[{error: "printer has no print template"}, 422]`, nothing enqueued; the OpenAPI description lists 200, 403, 404 and 422.
+**PRN-006 Errors.** Given `id: 999999`, then `[{error: "Couldn't find Printer with 'id'=999999"}, 404]`;
+given no `id`, `[{error: "Couldn't find Printer without an ID"}, 404]`; given a printer whose
+`print_template_id` names no template, `[{error: "printer has no print template"}, 422]`. Nothing is
+enqueued in these cases. The OpenAPI description lists `200 {info}`, `403`, `404` and `422 {error}`.
+Fixed in 3.5.0 (#6): before it, a missing printer raised `ActiveRecord::RecordNotFound` (model_driven_api's
+404, same body), an orphan printer raised `NoMethodError` (500) and the OpenAPI text promised `501`.
 
 **PRN-007 The answer does not say the printer printed.** Given a printer that is off or unreachable,
 when the action runs, then it still answers `200` "Print job sent in background …": the job fails later
