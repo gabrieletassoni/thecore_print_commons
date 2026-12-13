@@ -53,7 +53,7 @@ frontends (HTTP, `?do=print_single_barcode` and `/custom_action/print_single_bar
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-001 | security | confirmed | `test/models/endpoints/printer_test.rb` |
+| PRN-001 | security | confirmed | `test/models/endpoints/printer_authorization_test.rb` |
 | PRN-002 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-003 | host contract | confirmed | `test/models/endpoints/printer_test.rb` |
 | PRN-004 | data integrity | confirmed | `test/models/endpoints/printer_test.rb` |
@@ -166,9 +166,9 @@ it, a `nil` ip connected to `127.0.0.1` (Ruby's `Socket.tcp(nil, …)`).
 | --- | --- | --- | --- |
 | PRN-014 | data integrity | confirmed | `test/models/printer_test.rb` |
 | PRN-015 | other | confirmed | `test/models/printer_test.rb` |
-| PRN-016 | data integrity | confirmed | `test/models/printer_test.rb` |
-| PRN-017 | host contract | confirmed | `test/models/printer_test.rb` |
-| PRN-018 | security | confirmed | `test/models/printer_test.rb` |
+| PRN-016 | data integrity | confirmed | `test/models/print_template_test.rb` |
+| PRN-017 | host contract | confirmed | `test/models/printer_online_test.rb` |
+| PRN-018 | security | confirmed | `test/models/printer_online_test.rb` |
 
 **PRN-014 Required fields.** Given `Printer.new`, then it is invalid with
 `{print_template: ["must exist", "can't be blank"], name: ["can't be blank"], ip: ["can't be blank"]}`;

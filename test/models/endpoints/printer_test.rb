@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "test_helper"
 
 class Endpoints::PrinterTest < ActiveJob::TestCase
@@ -6,40 +8,6 @@ class Endpoints::PrinterTest < ActiveJob::TestCase
   setup do
     @user = signed_in_user
   end
-
-  test "PRN-001 a signed-in user may print" do
-    printer = printer_with
-
-    assert_equal 200, call(printer, { "description" => "Bolt" }).last
-    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FDBolt^FS^XZ"])
-  end
-
-  test "PRN-001 without a user in current_user_id the action is refused and nothing prints" do
-    printer = printer_with
-
-    [nil, 0].each do |user_id|
-      assert_raises(CanCan::AccessDenied) { call(printer, { "description" => "Bolt" }, user_id: user_id) }
-    end
-    assert_no_enqueued_jobs
-  end
-
-  test "PRN-001 a user the host's Ability refuses cannot print" do
-    printer = printer_with
-    refusing = Class.new(::Ability) do
-      def initialize(user)
-        super
-        cannot :print_single_barcode, Printer
-      end
-    end
-
-    with_ability(refusing) do
-      error = assert_raises(CanCan::AccessDenied) { call(printer, { "description" => "Bolt" }) }
-      assert_equal :print_single_barcode, error.action
-      assert_equal printer, error.subject
-    end
-    assert_no_enqueued_jobs
-  end
-
 
   test "PRN-002 it fills the template and enqueues the print on the installation's default queue" do
     printer = printer_with(template: "^XA^FD$description^FS^FD$location^FS^XZ", translation_matrix: "description\nlocation")
@@ -86,7 +54,7 @@ class Endpoints::PrinterTest < ActiveJob::TestCase
 
     call(printer, { "quantity" => 3, "list" => %w[a b], "hash" => { "x" => 1 } })
 
-    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FD3|#{%w[a b].inspect}|#{{ "x" => 1 }.inspect}^FS^XZ"])
+    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FD3|#{%w[a b].inspect}|#{{ 'x' => 1 }.inspect}^FS^XZ"])
   end
 
   # gsub with a replacement string reads "\\0", "\\1", "\\&" as back-references.
@@ -138,7 +106,7 @@ class Endpoints::PrinterTest < ActiveJob::TestCase
 
   test "PRN-005 the request metadata model_driven_api adds never fills a placeholder" do
     names = %w[token request_url remote_ip request_verb request_id current_user_id id]
-    printer = printer_with(template: "^XA^FD#{names.map { |n| "$#{n}" }.join("|")}^FS^XZ", translation_matrix: names.join("\n"))
+    printer = printer_with(template: "^XA^FD#{names.map { |n| "$#{n}" }.join('|')}^FS^XZ", translation_matrix: names.join("\n"))
 
     call(printer, { "token" => "eyJ.secret", "request_url" => "http://x/api", "remote_ip" => "10.0.0.1",
                     "request_verb" => "POST", "request_id" => "abc-123" })
@@ -160,40 +128,19 @@ class Endpoints::PrinterTest < ActiveJob::TestCase
 
   test "PRN-006 a printer whose template is gone answers 422 and nothing prints" do
     printer = printer_with
-    printer.update_column(:print_template_id, 0)
+    printer.update_column(:print_template_id, 0) # rubocop:disable Rails/SkipsModelValidations -- an orphan row
 
     assert_equal [{ error: "printer has no print template" }, 422], call(printer, { "description" => "Bolt" })
     assert_no_enqueued_jobs
   end
 
   test "PRN-006 the OpenAPI description lists 200, 403, 404 and 422" do
-    Endpoints::Printer # loads the class, whose body records the description
+    assert_operator Endpoints::Printer, :<, NonCrudEndpoints # loads the class, whose body records the description
     responses = NonCrudEndpoints.definitions.dig("Printer", :print_single_barcode, :post, :responses)
 
     assert_equal [200, 403, 404, 422], responses.keys.map(&:to_i).sort
     [403, 404, 422].each do |code|
       assert_equal({ error: { type: "string" } }, responses[code].dig(:content, :"application/json", :schema, :properties))
     end
-  end
-
-  private
-
-  def call(printer, params, user_id: @user.id)
-    Endpoints::Printer.new(:print_single_barcode,
-                           { id: printer&.id, current_user_id: user_id }.merge(params).with_indifferent_access).result
-  end
-
-  def call_with(params)
-    Endpoints::Printer.new(:print_single_barcode, { current_user_id: @user.id }.merge(params).with_indifferent_access).result
-  end
-
-  def with_ability(klass)
-    original = ::Ability
-    Object.send(:remove_const, :Ability)
-    Object.const_set(:Ability, klass)
-    yield
-  ensure
-    Object.send(:remove_const, :Ability)
-    Object.const_set(:Ability, original)
   end
 end

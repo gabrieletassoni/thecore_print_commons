@@ -19,7 +19,10 @@ class PrintJob < ActiveJob::Base
   # ip: the printer's host or address; port: its TCP port (9100 for raw ZPL); text: what to send.
   # A blank ip or port raises ArgumentError: Socket.tcp would connect to localhost (PRN-013).
   def perform(ip, port, text)
-    raise ArgumentError, "PrintJob needs the printer's ip and port (got #{ip.inspect}, #{port.inspect})" if ip.blank? || port.blank?
+    if ip.blank? || port.blank?
+      raise ArgumentError,
+            "PrintJob needs the printer's ip and port (got #{ip.inspect}, #{port.inspect})"
+    end
 
     socket = Socket.tcp(ip, port, connect_timeout: CONNECT_TIMEOUT)
     socket.write(text) # the whole text, or it raises (PRN-012)

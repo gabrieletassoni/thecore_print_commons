@@ -1,10 +1,12 @@
-require "test_helper"
+# frozen_string_literal: true
+
+require 'test_helper'
 
 # Not inside Abilities: thecore_auth_commons merges every class of that module into Ability.
 class ThecorePrintCommonAbilityTest < ActiveSupport::TestCase
   include PrintFixtures
 
-  test "PRN-026 every signed-in user may print on any printer, nobody else" do
+  test 'PRN-026 every signed-in user may print on any printer, nobody else' do
     printer = printer_with
     ability = Abilities::ThecorePrintCommon.new(signed_in_user)
 
