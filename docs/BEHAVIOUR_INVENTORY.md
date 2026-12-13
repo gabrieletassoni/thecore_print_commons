@@ -224,12 +224,12 @@ model_driven_api's.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-020 | host contract | confirmed | none |
+| PRN-020 | host contract | confirmed | `test/models/api_configuration_test.rb` |
 
 **PRN-020 `is_online` in every printer JSON.** Given the app booted with thecore_backend_commons,
 then `Printer.json_attrs` is `{except: [], methods: [:assets_paths, :rich_content_html, :is_online]}`
 and `PrintTemplate.json_attrs` is `{except: [], methods: [:assets_paths, :rich_content_html]}`; every
-printer in an API answer carries `is_online` (PRN-018).
+printer in an API answer carries `is_online` (`false` for an unreachable one; PRN-018 for its cache).
 
 ## RailsAdmin configuration
 
@@ -238,10 +238,10 @@ see them is the host's Ability (admins; others by role permission).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-021 | other | confirmed | none |
-| PRN-022 | other | confirmed | none |
-| PRN-023 | other | confirmed | none |
-| PRN-024 | other | confirmed | none |
+| PRN-021 | other | confirmed | `test/models/rails_admin_configuration_test.rb` |
+| PRN-022 | other | confirmed | `test/models/rails_admin_configuration_test.rb` |
+| PRN-023 | other | confirmed | `test/models/rails_admin_configuration_test.rb` |
+| PRN-024 | other | confirmed | `test/models/rails_admin_configuration_test.rb` |
 
 **PRN-021 Printers under Settings.** Given the app booted, then `Printer`'s navigation label is
 `"Settings"` (`admin.settings.label`), icon `fa fa-print`; list fields
@@ -255,9 +255,10 @@ value is `9100`.
 `"Settings"`, icon `fa fa-file-text`, parent `Printer`; list fields `[:name, :description]`; edit and
 show fields `[:name, :description, :template, :translation_matrix]`.
 
-**PRN-024 Online shown as a thumb.** Given a printer, then the read-only `is_online` field shows a
-green `👍` when online and a red `👎` otherwise (list and show), and exports `OK` / `KO` (read only for
-the HTML). The list probes each printer of the page (PRN-018).
+**PRN-024 Online shown as a thumb.** Given a printer, then the read-only `is_online` field shows
+`<strong style='color:green'>👍</strong>` when online and `<strong style='color:red'>👎</strong>`
+otherwise (list, show and form), and exports `OK` / `KO`. The list reads each printer of the page
+through the 30 s cache (PRN-018).
 
 ## Engine wiring, schema, seeds and translations
 
