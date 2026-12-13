@@ -159,46 +159,58 @@ it, a `nil` ip connected to `127.0.0.1` (Ruby's `Socket.tcp(nil, …)`).
 ## `Printer` model
 
 `Printer < ApplicationRecord` (`app/models/printer.rb`): `belongs_to :print_template, inverse_of:
-:printers`, presence validations, `#is_online`. Reopened by zpl_management, corporate_printers
+:printers`, presence, address and port validations, `#is_online` with its per-process cache
+(`Printer.online_cache`, `clear_online_cache`, `online_clock`; private `probe_online`). Reopened by zpl_management, corporate_printers
 (`belongs_to :branch`) and mydeli_models.
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-014 | data integrity | confirmed | none |
-| PRN-015 | other | disputed: [#8](https://github.com/gabrieletassoni/thecore_print_commons/issues/8) | none |
-| PRN-016 | data integrity | disputed: [#9](https://github.com/gabrieletassoni/thecore_print_commons/issues/9) | none |
-| PRN-017 | host contract | confirmed | none |
-| PRN-018 | security | disputed: [#10](https://github.com/gabrieletassoni/thecore_print_commons/issues/10) | none |
+| PRN-014 | data integrity | confirmed | `test/models/printer_test.rb` |
+| PRN-015 | other | confirmed | `test/models/printer_test.rb` |
+| PRN-016 | data integrity | confirmed | `test/models/printer_test.rb` |
+| PRN-017 | host contract | confirmed | `test/models/printer_test.rb` |
+| PRN-018 | security | confirmed | `test/models/printer_test.rb` |
 
 **PRN-014 Required fields.** Given `Printer.new`, then it is invalid with
 `{print_template: ["must exist", "can't be blank"], name: ["can't be blank"], ip: ["can't be blank"]}`;
 `port` defaults to `9100` (database default), `default` to `false`, `temperature` to `nil`.
 
-**PRN-015 Address and port are not checked.** *Today*: Given `ip: "not an ip; rm -rf"` and `port: 70000`
-with a name and a template, then the printer is valid. *Intended* (maintainer, 2026-12-13, [#8](https://github.com/gabrieletassoni/thecore_print_commons/issues/8)): `port` must be an integer in 1..65535 and `ip` an IPv4/IPv6 address or a host name (letters, digits, hyphens, dots); existing rows are untouched until edited.
+**PRN-015 Address and port are checked.** Given a name and a template, then `ip` `"192.0.2.10"`,
+`"2001:db8::1"`, `"zebra-01"`, `"printer.example.com"` (also with a trailing dot) and `"localhost"` are
+valid, while `"not an ip; rm -rf"`, `"zebra 01"`, `"-zebra"`, `"zebra_01"`, `"a..b"` and a 64-letter
+label are invalid with `ip: ["is not an IP address or a host name"]`; `port` must be an integer in
+1..65535 (`1`, `9100`, `65535`, `"9100"` valid; `0`, `65536`, `70000`, `-1`, `"abc"`, `91.5` invalid).
+Existing rows are untouched until edited (validation on save only, no data migration). Fixed in 3.5.0
+(#8): before it, any text and any integer were valid.
 
-**PRN-016 A printer whose template is gone.** *Today*: Given a printer whose template row was deleted, then
-`Printer.find(id).valid?` is `false` (the template must exist) and printing raises (PRN-006); the
-template's destroy is not prevented (no `dependent:`, no foreign key on `printers.print_template_id`).
-*Intended* (maintainer, 2026-12-13, [#9](https://github.com/gabrieletassoni/thecore_print_commons/issues/9)): `PrintTemplate has_many :printers, dependent: :restrict_with_error`: destroying a template in use returns `false` with an error on `base`, and the template stays.
+**PRN-016 A print template in use cannot be deleted.** Given a template with a printer, when
+`template.destroy`, then it returns `false` with `base: ["Cannot delete record because dependent
+printers exist"]` and both rows stay (RailsAdmin shows the error); a template no printer uses is
+destroyed. No foreign key on `printers.print_template_id`: a row removed by SQL still leaves an orphan
+printer (PRN-006 answers 422). Fixed in 3.5.0 (#9): before it, the template's destroy left its printers
+pointing to nothing.
 
 **PRN-017 `is_online`.** Given a listener at the printer's `ip:port`, then `is_online` is `true`; with
-the port closed, `false` at once; with `10.255.255.1:9100`, `false` after 0.5 s; with no `ip` and no
-`port`, `false`. Any error counts as offline.
+the port closed, `false` at once; a host that does not answer, `false` after the 0.5 s connect timeout;
+with no `ip` and no `port`, `false`. Any error counts as offline.
 
-**PRN-018 Reading `is_online` probes the network.** *Today*: Given a printer, when its JSON is rendered with
-`json_attrs` (PRN-020) or its RailsAdmin list row is shown, then the server opens a TCP connection to
-`ip:port` for that printer, one after the other. *Intended* (maintainer, 2026-12-13, [#10](https://github.com/gabrieletassoni/thecore_print_commons/issues/10)): same method and JSON key, but the answer comes from a per-printer cache of 30 s (keyed by the printer and its `ip:port`): one probe per printer per period.
+**PRN-018 `is_online` answers from a 30 s cache.** Given a saved printer, when `is_online` is read
+(its JSON, PRN-020, or its RailsAdmin list row, PRN-024), then the first read probes `ip:port` and
+every read of the same printer at the same address within `Printer::ONLINE_TTL` (30 s, monotonic
+clock, per process) reuses the answer, also from another instance of the same row; after 30 s, or once
+`ip` or `port` changed, it probes again; each printer has its own entry; an unsaved printer is probed
+every time. `Printer.clear_online_cache` empties it. Fixed in 3.5.0 (#10): before it, every read opened
+a TCP connection.
 
 ## `PrintTemplate` model
 
 `PrintTemplate < ApplicationRecord` (`app/models/print_template.rb`): `has_many :printers,
-inverse_of: :print_template`, presence of `name` and `template`; the commented `translate` method is
-dead text. Reopened by zpl_management (`ZplManagementPrintTemplateConcern`).
+inverse_of: :print_template, dependent: :restrict_with_error` (PRN-016), presence of `name` and
+`template`; the commented `translate` method was deleted in 3.5.0. Reopened by zpl_management (`ZplManagementPrintTemplateConcern`).
 
 | id | risk | status | test |
 | --- | --- | --- | --- |
-| PRN-019 | other | confirmed | none |
+| PRN-019 | other | confirmed | `test/models/print_template_test.rb` |
 
 **PRN-019 Required fields.** Given `PrintTemplate.new`, then it is invalid with
 `{name: ["can't be blank"], template: ["can't be blank"]}`; `translation_matrix` and `description` are
