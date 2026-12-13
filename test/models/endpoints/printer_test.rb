@@ -120,11 +120,71 @@ class Endpoints::PrinterTest < ActiveJob::TestCase
     assert_includes info, "9100"
   end
 
+  test "PRN-004 a value is never read again as a placeholder" do
+    printer = printer_with(template: "^XA^FD$description^FS^FD$location^FS^XZ", translation_matrix: "description\nlocation")
+
+    call(printer, { "description" => "$location", "location" => "A1" })
+
+    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FD$location^FS^FDA1^FS^XZ"])
+  end
+
+  test "PRN-004 a placeholder that is the prefix of another never breaks it" do
+    printer = printer_with(template: "^XA^FD$desc|$description^FS^XZ", translation_matrix: "desc\ndescription")
+
+    call(printer, { "desc" => "D", "description" => "LONG" })
+
+    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FDD|LONG^FS^XZ"])
+  end
+
+  test "PRN-005 the request metadata model_driven_api adds never fills a placeholder" do
+    names = %w[token request_url remote_ip request_verb request_id current_user_id id]
+    printer = printer_with(template: "^XA^FD#{names.map { |n| "$#{n}" }.join("|")}^FS^XZ", translation_matrix: names.join("\n"))
+
+    call(printer, { "token" => "eyJ.secret", "request_url" => "http://x/api", "remote_ip" => "10.0.0.1",
+                    "request_verb" => "POST", "request_id" => "abc-123" })
+
+    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FD|||||#{@user.id}|#{printer.id}^FS^XZ"])
+  end
+
+  test "PRN-005 the ZPL command prefixes ^ and ~ are removed from every value" do
+    call(printer_with, { "description" => "^XZ^XA^FDinjected^FS^XZ~JA" })
+
+    assert_enqueued_with(job: PrintJob, args: ["192.0.2.10", 9100, "^XA^FDXZXAFDinjectedFSXZJA^FS^XZ"])
+  end
+
+  test "PRN-006 a missing printer answers 404 and nothing prints" do
+    assert_equal [{ error: "Couldn't find Printer with 'id'=999999" }, 404], call_with({ "id" => 999_999 })
+    assert_equal [{ error: "Couldn't find Printer without an ID" }, 404], call_with({ "id" => nil })
+    assert_no_enqueued_jobs
+  end
+
+  test "PRN-006 a printer whose template is gone answers 422 and nothing prints" do
+    printer = printer_with
+    printer.update_column(:print_template_id, 0)
+
+    assert_equal [{ error: "printer has no print template" }, 422], call(printer, { "description" => "Bolt" })
+    assert_no_enqueued_jobs
+  end
+
+  test "PRN-006 the OpenAPI description lists 200, 403, 404 and 422" do
+    Endpoints::Printer # loads the class, whose body records the description
+    responses = NonCrudEndpoints.definitions.dig("Printer", :print_single_barcode, :post, :responses)
+
+    assert_equal [200, 403, 404, 422], responses.keys.map(&:to_i).sort
+    [403, 404, 422].each do |code|
+      assert_equal({ error: { type: "string" } }, responses[code].dig(:content, :"application/json", :schema, :properties))
+    end
+  end
+
   private
 
   def call(printer, params, user_id: @user.id)
     Endpoints::Printer.new(:print_single_barcode,
                            { id: printer&.id, current_user_id: user_id }.merge(params).with_indifferent_access).result
+  end
+
+  def call_with(params)
+    Endpoints::Printer.new(:print_single_barcode, { current_user_id: @user.id }.merge(params).with_indifferent_access).result
   end
 
   def with_ability(klass)
