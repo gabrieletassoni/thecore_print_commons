@@ -52,6 +52,7 @@ class Endpoints::Printer < NonCrudEndpoints
         # ::PrintJob.perform_later('192.168.0.1', 9100, "We all love DJ")
 
         printer = Printer.find(params[:id])
+        authorize_caller!(params, printer)
         # Each non-blank line of the translation matrix names a placeholder "$<name>" in the
         # template, replaced by the request's parameter of the same name (empty when missing).
         placeholders = printer.print_template.translation_matrix.to_s.lines.map(&:strip).reject(&:blank?)
@@ -61,5 +62,17 @@ class Endpoints::Printer < NonCrudEndpoints
         end
         ::PrintJob.perform_later(printer.ip, printer.port, result)
         return { info: "Print job sent in background to #{printer.ip} on port #{printer.port}" }, 200
+    end
+
+    private
+
+    # model_driven_api checks no ability for custom actions unless its authorize_custom_actions
+    # setting is on, so the action authorizes its caller itself (PRN-001): the user model_driven_api
+    # put in params[:current_user_id], against the host's Ability. CanCan::AccessDenied is a 403.
+    def authorize_caller!(params, printer)
+        user = ::User.find_by(id: params[:current_user_id])
+        raise CanCan::AccessDenied.new(nil, :print_single_barcode, printer) unless user
+
+        ::Ability.new(user).authorize!(:print_single_barcode, printer)
     end
 end
