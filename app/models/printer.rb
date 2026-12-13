@@ -1,5 +1,5 @@
-require "ipaddr"
-require "socket"
+require 'ipaddr'
+require 'socket'
 
 class Printer < ApplicationRecord
   include Api::Printer
@@ -26,8 +26,8 @@ class Printer < ApplicationRecord
     return probe_online if id.nil?
 
     now = self.class.online_clock
-    at, address, online = self.class.online_cache[id]
-    return online if address == [ip, port] && now - at < ONLINE_TTL
+    cached = cached_online(now)
+    return cached unless cached.nil?
 
     probe_online.tap { |answer| self.class.online_cache[id] = [now, [ip, port], answer] }
   end
@@ -45,6 +45,13 @@ class Printer < ApplicationRecord
   end
 
   private
+
+  # The cached answer for this printer at its current address, nil when missing or older than
+  # ONLINE_TTL.
+  def cached_online(now)
+    at, address, online = self.class.online_cache[id]
+    online if address == [ip, port] && now - at < ONLINE_TTL
+  end
 
   def probe_online
     Socket.tcp(ip, port, connect_timeout: 0.5).close
