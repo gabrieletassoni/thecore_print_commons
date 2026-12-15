@@ -32,7 +32,15 @@ en:
         translation_matrix: Translation Matrix
     errors:
       models:
+        print_template:
+          in_use_by_printers:
+            one: "This print template is used by 1 printer (%{names}): assign it another template before deleting it"
+            other: "This print template is used by %{count} printers (%{names}): assign them another template before deleting it"
         printer:
           attributes:
             ip:
               not_an_address: is not an IP address or a host name
+  thecore_print_commons:
+    more_printers:
+      one: " and 1 more"
+      other: " and %{count} more"

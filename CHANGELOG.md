@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.6.0 - 2026-12-15
+
+- Deleting a print template that printers use is refused with a clear, translated message (en, it)
+  that names the printers (at most five, then "and N more") and says to assign them another template
+  first (PRN-016, [#16](https://github.com/gabrieletassoni/thecore_print_commons/issues/16)); the API answers 422 with it, RailsAdmin shows it.
+  The template stays required on a printer and is never deleted with a cascade. Before it, Rails'
+  generic "Cannot delete record because dependent printers exist".
+
 ## 3.5.0 - 2026-12-13
 
 Phase B of the ATOM test standard (thecore#43): the behaviour inventory is confirmed (28 entries,

@@ -183,11 +183,16 @@ Existing rows are untouched until edited (validation on save only, no data migra
 (#8): before it, any text and any integer were valid.
 
 **PRN-016 A print template in use cannot be deleted.** Given a template with a printer, when
-`template.destroy`, then it returns `false` with `base: ["Cannot delete record because dependent
-printers exist"]` and both rows stay (RailsAdmin shows the error); a template no printer uses is
-destroyed. No foreign key on `printers.print_template_id`: a row removed by SQL still leaves an orphan
-printer (PRN-006 answers 422). Fixed in 3.5.0 (#9): before it, the template's destroy left its printers
-pointing to nothing.
+`template.destroy`, then it returns `false` with one base error that names the printers (at most five,
+then "and N more") and says to assign them another template first, in the current locale (en: "This
+print template is used by 1 printer (Zebra): assign it another template before deleting it"; it:
+"Questo modello di stampa è usato da 7 stampanti (P1, …, P5 e altre 2): assegna loro un altro modello
+prima di cancellarlo"), and both rows stay: never a cascade (RailsAdmin shows the error, the API answers
+422 with it). A template no printer uses is destroyed. No foreign key on `printers.print_template_id`: a
+row removed by SQL still leaves an orphan printer (PRN-006 answers 422). Fixed in 3.5.0 (#9): before it,
+the template's destroy left its printers pointing to nothing. Clear message in 3.6.0
+([#16](https://github.com/gabrieletassoni/thecore_print_commons/issues/16)): before it, Rails' generic
+"Cannot delete record because dependent printers exist".
 
 **PRN-017 `is_online`.** Given a listener at the printer's `ip:port`, then `is_online` is `true`; with
 the port closed, `false` at once; a host that does not answer, `false` after the 0.5 s connect timeout;
@@ -204,7 +209,7 @@ a TCP connection.
 ## `PrintTemplate` model
 
 `PrintTemplate < ApplicationRecord` (`app/models/print_template.rb`): `has_many :printers,
-inverse_of: :print_template, dependent: :restrict_with_error` (PRN-016), presence of `name` and
+inverse_of: :print_template, dependent: :restrict_with_error` behind the `refuse_while_used` guard (PRN-016), presence of `name` and
 `template`; the commented `translate` method was deleted in 3.5.0. Reopened by zpl_management (`ZplManagementPrintTemplateConcern`).
 
 | id | risk | status | test |
