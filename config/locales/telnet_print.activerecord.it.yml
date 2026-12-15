@@ -25,6 +25,10 @@ it:
         translation_matrix: Matrice di Traduzione
     errors:
       models:
+        print_template:
+          in_use_by_printers:
+            one: "Questo modello di stampa è usato da 1 stampante (%{names}): assegnale un altro modello prima di cancellarlo"
+            other: "Questo modello di stampa è usato da %{count} stampanti (%{names}): assegna loro un altro modello prima di cancellarlo"
         printer:
           attributes:
             ip:

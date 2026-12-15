@@ -6,3 +6,7 @@ it:
           Un nome di segnaposto per riga. Ogni nome riempie $nome nel modello con il parametro
           omonimo della richiesta di stampa (vuoto se la richiesta non lo invia; ^ e ~ vengono
           tolti dal valore). Esempio: una riga "description" riempie $description.
+  thecore_print_commons:
+    more_printers:
+      one: " e un'altra"
+      other: " e altre %{count}"
